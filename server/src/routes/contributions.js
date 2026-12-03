@@ -5,6 +5,7 @@ import Membership, { FINANCE_ROLES } from '../models/Membership.js';
 import { requireAuth, loadUser, loadMembership, requireRole, canSeeAll } from '../middleware/auth.js';
 import { totalsByMembership } from '../services/totals.js';
 import { ah, httpError } from '../utils/asyncHandler.js';
+import { validReportingWeek } from '../services/reportingWeek.js';
 
 const router = Router({ mergeParams: true });
 router.use(requireAuth, loadUser, loadMembership);
@@ -83,6 +84,28 @@ router.patch('/:id/date', requireRole(...FINANCE_ROLES), ah(async (req, res) => 
   const changed = await Contribution.findOneAndUpdate(
     { _id: c._id, group: req.group._id, date: c.date, voided: false },
     { $set: { date: updated }, $push: { dateChanges: { previousDate: c.date, changedBy: req.userId, changedAt: new Date() } } },
+    { new: true, runValidators: true }
+  );
+  if (!changed) throw httpError(409, 'This payment changed. Reload and try again.');
+  res.json({ contribution: changed });
+}));
+
+router.patch('/:id/reporting-week', requireRole('admin'), ah(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) throw httpError(400, 'Bad entry id');
+  const { reportingWeek } = req.body;
+  if (reportingWeek !== null && !validReportingWeek(reportingWeek)) {
+    throw httpError(400, 'Choose a Monday for the reporting week, or clear the week');
+  }
+  const payment = await Contribution.findOne({ _id: req.params.id, group: req.group._id, voided: false });
+  if (!payment) throw httpError(404, 'Active payment not found');
+  if ((payment.reportingWeek || null) === reportingWeek) return res.json({ contribution: payment });
+  const previousWeek = payment.reportingWeek;
+  const changed = await Contribution.findOneAndUpdate(
+    { _id: payment._id, group: req.group._id, voided: false, reportingWeek: previousWeek || { $exists: false } },
+    {
+      ...(reportingWeek ? { $set: { reportingWeek } } : { $unset: { reportingWeek: 1 } }),
+      $push: { reportingWeekChanges: { previousWeek, reportingWeek: reportingWeek || undefined, changedBy: req.userId, changedAt: new Date() } },
+    },
     { new: true, runValidators: true }
   );
   if (!changed) throw httpError(409, 'This payment changed. Reload and try again.');

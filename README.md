@@ -127,7 +127,9 @@ On the Ledger, an admin can assign an existing non-voided payment to one project
 
 Email delivery is not yet integrated: without a provider reminders are logged in the server console, and configuring `EMAIL_PROVIDER` alone does not connect one. Separate Excel import batches are also not connected to project reminders.
 
-The database is the main record. Choose a report year and category before **Export to Excel**. The Summary includes totals by category for the selected year alongside the all-time member totals. The Yearly overview shows January–December across columns for each member and category, highlighting the selected category first. The Monthly report retains individual payment details for the selected category across all years; the Ledger contains all categories. The app does not automatically update an original uploaded workbook.
+The database is the main record. Before **Export to Excel**, choose the report category, year and format. Monthly reports show January–December across columns and include a separate payment-details sheet. One-time reports list individual payments for the selected category and reporting year. Weekly reports use Monday-to-Sunday weeks, with one column for each Monday starting in the selected year and a payment-details sheet. An admin can set or clear a payment's reporting week on the Ledger; these changes are audited. Payments without a reporting week appear in a separate **Week not recorded** sheet, grouped into the selected year by reporting month (or payment date if no reporting month exists). A week is listed in the year its Monday falls, even if it ends in the next year. Weekly totals do not include payments without a recorded week.
+
+These are standardized reports of the selected category, not copies of the original workbook. Existing imports did not retain the workbook layout or reporting week, so neither can be reconstructed automatically. Exports include only recorded, non-voided ledger payments; the separate-import workflow is not connected yet. The app does not automatically update an original uploaded workbook.
 
 ### Importing contributions from Excel
 

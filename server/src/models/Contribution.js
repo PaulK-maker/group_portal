@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { validReportingWeek } from '../services/reportingWeek.js';
 
 export const METHODS = ['cashapp', 'venmo', 'zelle', 'pushpay', 'cash', 'check', 'other'];
 
@@ -11,6 +12,13 @@ const contributionSchema = new mongoose.Schema(
     amountCents: { type: Number, required: true, min: 1 },
     date: { type: Date, default: Date.now },
     reportingMonth: { type: String, match: /^\d{4}-(0[1-9]|1[0-2])$/ },
+    reportingWeek: { type: String, validate: [validReportingWeek, 'Reporting week must be a Monday in YYYY-MM-DD format'] },
+    reportingWeekChanges: [{
+      previousWeek: String,
+      reportingWeek: String,
+      changedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+      changedAt: { type: Date, required: true },
+    }],
     dateChanges: [{
       previousDate: { type: Date, required: true },
       changedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },

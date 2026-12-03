@@ -6,6 +6,7 @@ import { requireAuth, loadUser, loadMembership, requireRole } from '../middlewar
 import { totalsByMembership } from '../services/totals.js';
 import { ah } from '../utils/asyncHandler.js';
 import { contributionCategories } from '../services/contributionCategories.js';
+import { addFormattedExport } from '../services/formattedExport.js';
 
 const router = Router({ mergeParams: true });
 router.use(requireAuth, loadUser, loadMembership, requireRole(...FINANCE_ROLES));
@@ -27,6 +28,10 @@ router.get('/', ah(async (req, res) => {
   if (typeof year !== 'string' || !/^\d{4}$/.test(year) || Number(year) < 1000) {
     return res.status(400).json({ error: 'Choose a valid four-digit report year' });
   }
+  const format = req.query.format === undefined ? 'legacy' : req.query.format;
+  if (!['legacy', 'monthly', 'weekly', 'one-time'].includes(format)) {
+    return res.status(400).json({ error: 'Choose a valid report format' });
+  }
   const [members, ledger, totals] = await Promise.all([
     Membership.find({ group: req.group._id }).populate('user', 'name email phone'),
     Contribution.find({ group: req.group._id }).sort({ date: 1 }).populate({
@@ -37,6 +42,16 @@ router.get('/', ah(async (req, res) => {
 
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Pamo-Ledger';
+  if (format !== 'legacy') {
+    addFormattedExport(wb, ledger, { format, category, year, methodLabels });
+    const safe = req.group.name.replace(/[^a-z0-9]+/gi, '-');
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="${safe}-${format}-${year}.xlsx"`);
+    await wb.xlsx.write(res);
+    res.end();
+    return;
+  }
   const money = '"$"#,##0.00';
   const categoryOrder = [category, ...new Set([...categories, ...ledger.map((payment) => payment.category)]
     .filter((item) => item && item !== category))];

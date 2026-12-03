@@ -19,6 +19,7 @@ export default function Ledger() {
     categories.includes('Dues') ? 'Dues' : categories[0]
   );
   const [exportYear, setExportYear] = useState(String(new Date().getFullYear()));
+  const [exportFormat, setExportFormat] = useState('monthly');
   const blank = { membershipId: '', amount: '', method: 'cashapp', category: categories[0], date: today(), reference: '', memo: '' };
   const [form, setForm] = useState(blank);
   const g = `/groups/${groupId}`;
@@ -72,6 +73,18 @@ export default function Ledger() {
     catch (err) { setError(err.message); }
   };
 
+  const editReportingWeek = async (payment) => {
+    const value = window.prompt('Enter the Monday starting the reporting week (YYYY-MM-DD). Leave blank to clear it.', payment.reportingWeek || '');
+    if (value === null) return;
+    setError('');
+    try {
+      await api(`${g}/contributions/${payment._id}/reporting-week`, {
+        method: 'PATCH', body: { reportingWeek: value.trim() || null },
+      });
+      load();
+    } catch (err) { setError(err.message); }
+  };
+
   const assignProject = async (payment, projectId) => {
     const projectName = projects.find((project) => project._id === projectId)?.name;
     const action = projectName ? `assign this payment to ${projectName}` : 'clear this project assignment';
@@ -86,7 +99,7 @@ export default function Ledger() {
   const exportExcel = async () => {
     try {
       if (!/^\d{4}$/.test(exportYear) || Number(exportYear) < 1000) throw new Error('Choose a valid four-digit report year.');
-      const res = await api(`${g}/export?category=${encodeURIComponent(exportCategory)}&year=${exportYear}`, { raw: true });
+      const res = await api(`${g}/export?category=${encodeURIComponent(exportCategory)}&year=${exportYear}&format=${exportFormat}`, { raw: true });
       const blob = await res.blob();
       const name = res.headers.get('Content-Disposition')?.match(/filename="(.+)"/)?.[1] || 'ledger.xlsx';
       const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
@@ -148,9 +161,17 @@ export default function Ledger() {
             {isFinance && (
               <>
                 <label className="inline small">
-                  Monthly report category
+                  Report category
                   <select value={exportCategory} onChange={(e) => setExportCategory(e.target.value)}>
                     {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+                  </select>
+                </label>
+                <label className="inline small">
+                  Report format
+                  <select value={exportFormat} onChange={(e) => setExportFormat(e.target.value)}>
+                    <option value="monthly">Monthly</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="one-time">One-time</option>
                   </select>
                 </label>
                 <label className="inline small">
@@ -162,6 +183,9 @@ export default function Ledger() {
             )}
           </div>
         </div>
+        {isFinance && exportFormat === 'weekly' && <p className="small muted">
+          Weeks run Monday to Sunday. Payments without a reporting week are listed separately in the export and excluded from weekly totals.
+        </p>}
         <table>
           <thead>
             <tr><th>Date</th><th>Member</th><th>Amount</th><th>Method</th><th>Category</th><th>Ref / memo</th>{role === 'admin' && <th>Project or event</th>}{isFinance && <th />}</tr>
@@ -169,7 +193,7 @@ export default function Ledger() {
           <tbody>
             {rows.map((c) => (
               <tr key={c._id} className={c.voided ? 'voided' : ''}>
-                <td>{c.source === 'import' || (c.source === 'manual' && c.reportingMonth) ? c.date.slice(0, 10) : fmtDate(c.date)}{c.reportingMonth && <div className="small muted">Reporting: {c.reportingMonth}</div>}</td>
+                <td>{c.source === 'import' || (c.source === 'manual' && c.reportingMonth) ? c.date.slice(0, 10) : fmtDate(c.date)}{c.reportingMonth && <div className="small muted">Reporting: {c.reportingMonth}</div>}{c.reportingWeek && <div className="small muted">Week of {c.reportingWeek}</div>}</td>
                 <td>{c.memberName}</td>
                 <td><strong>{money(c.amountCents)}</strong></td>
                 <td>{METHOD_LABELS[c.method]}{c.source === 'email' && <span className="tag">email</span>}</td>
@@ -184,6 +208,7 @@ export default function Ledger() {
                 </td>}
                 {isFinance && <td>{!c.voided && <div className="actions">
                   {c.source === 'import' && <button className="link" onClick={() => editImportedDate(c)}>Edit date</button>}
+                  {role === 'admin' && <button className="link" onClick={() => editReportingWeek(c)}>{c.reportingWeek ? 'Edit week' : 'Set week'}</button>}
                   <button className="link" onClick={() => voidEntry(c)}>Void</button>
                 </div>}</td>}
               </tr>

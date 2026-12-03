@@ -117,4 +117,48 @@ test('exports fresh monthly category details alongside the complete ledger', asy
   assert.equal(advance.getCell(5).value, 20);
   const futureOverview = (await download('Dues', '2027')).getWorksheet('Yearly overview');
   assert.equal(futureOverview.getCell('B3').value, 20);
+
+  payments.push({ ...payment(5000, 'Dues', 'cash', 'Weekly A'), reportingMonth: '2026-11', reportingWeek: '2026-11-09' });
+  payments.push({ ...payment(1500, 'Dues', 'cash', 'Weekly B'), reportingMonth: '2026-11', reportingWeek: '2026-11-09' });
+  async function formatted(format, category = 'Dues', year = '2026') {
+    const response = await fetch(`${url}?category=${encodeURIComponent(category)}&year=${year}&format=${format}`);
+    assert.equal(response.status, 200);
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(Buffer.from(await response.arrayBuffer()));
+    return workbook;
+  }
+  const monthly = await formatted('monthly');
+  assert.deepEqual(monthly.worksheets.map((sheet) => sheet.name), ['Monthly', 'Payment details']);
+  assert.deepEqual(monthly.getWorksheet('Monthly').getRow(2).values.slice(2, 14),
+    ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']);
+  assert.equal(monthly.getWorksheet('Monthly').getCell('L3').value, 65.18);
+  assert.equal(monthly.getWorksheet('Monthly').getCell('N3').value, 65.18);
+  assert.equal(monthly.getWorksheet('Payment details').getCell('E7').value, 65.18);
+
+  const weekly = await formatted('weekly');
+  assert.deepEqual(weekly.worksheets.map((sheet) => sheet.name), ['Weekly', 'Payment details', 'Week not recorded']);
+  const weeklySheet = weekly.getWorksheet('Weekly');
+  const headers = weeklySheet.getRow(2).values;
+  const weekColumn = headers.indexOf('2026-11-09');
+  assert.equal(headers[2], '2026-01-05');
+  assert.equal(headers[53], '2026-12-28');
+  assert.equal(weeklySheet.getRow(3).getCell(weekColumn).value, 65);
+  assert.equal(weeklySheet.getRow(3).getCell(54).value, 65);
+  const missing = weekly.getWorksheet('Week not recorded');
+  assert.equal(missing.getCell('E5').value, 0.18);
+  assert.equal(missing.getCell('H4').value, 'Monthly dues');
+  payments.push({ ...payment(1000, 'Dues', 'cash', 'Year boundary'), reportingMonth: '2026-01', reportingWeek: '2025-12-29' });
+  const boundary = await formatted('weekly', 'Dues', '2025');
+  const boundarySheet = boundary.getWorksheet('Weekly');
+  const boundaryColumn = boundarySheet.getRow(2).values.indexOf('2025-12-29');
+  assert.ok(boundaryColumn > 0);
+  assert.equal(boundarySheet.getRow(3).getCell(boundaryColumn).value, 10);
+  const leapYear = (await formatted('weekly', 'Dues', '2024')).getWorksheet('Weekly');
+  assert.equal(leapYear.getRow(2).values[2], '2024-01-01');
+  assert.equal(leapYear.getRow(2).values[54], '2024-12-30');
+  const oneTime = await formatted('one-time', 'One-time special contribution');
+  assert.deepEqual(oneTime.worksheets.map((sheet) => sheet.name), ['One-time']);
+  assert.equal(oneTime.getWorksheet('One-time').getCell('E3').value, 20);
+  assert.equal(oneTime.getWorksheet('One-time').getCell('E4').value, 20);
+  assert.equal((await fetch(`${url}?category=Dues&year=2026&format=unknown`)).status, 400);
 });
