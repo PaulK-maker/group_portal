@@ -8,10 +8,11 @@ import MonthlyPayments from '../components/MonthlyPayments.jsx';
 const today = () => new Date().toISOString().slice(0, 10);
 
 export default function Ledger() {
-  const { groupId, isFinance, membership } = useAuth();
+  const { groupId, isFinance, membership, role } = useAuth();
   const categories = useMemo(() => membership?.group?.settings?.categories || ['Dues'], [membership]);
   const [rows, setRows] = useState([]);
   const [members, setMembers] = useState([]);
+  const [projects, setProjects] = useState([]);
   const [showVoided, setShowVoided] = useState(false);
   const [error, setError] = useState('');
   const [exportCategory, setExportCategory] = useState(() =>
@@ -35,6 +36,14 @@ export default function Ledger() {
     }).catch((e) => { if (active) setError(e.message); });
     return () => { active = false; };
   }, [g, isFinance]);
+  useEffect(() => {
+    let active = true;
+    setProjects([]);
+    if (role === 'admin') api(`${g}/contribution-projects`).then((d) => {
+      if (active) setProjects(d.projects);
+    }).catch((e) => { if (active) setError(e.message); });
+    return () => { active = false; };
+  }, [g, role]);
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
@@ -61,6 +70,17 @@ export default function Ledger() {
     setError('');
     try { await api(`${g}/contributions/${c._id}/date`, { method: 'PATCH', body: { date } }); load(); }
     catch (err) { setError(err.message); }
+  };
+
+  const assignProject = async (payment, projectId) => {
+    const projectName = projects.find((project) => project._id === projectId)?.name;
+    const action = projectName ? `assign this payment to ${projectName}` : 'clear this project assignment';
+    if (!window.confirm(`For ${payment.memberName}, ${action}? This changes project reminder balances.`)) return;
+    setError('');
+    try {
+      await api(`${g}/contribution-projects/payments/${payment._id}`, { method: 'PUT', body: { projectId: projectId || null } });
+      load();
+    } catch (err) { setError(err.message); }
   };
 
   const exportExcel = async () => {
@@ -144,7 +164,7 @@ export default function Ledger() {
         </div>
         <table>
           <thead>
-            <tr><th>Date</th><th>Member</th><th>Amount</th><th>Method</th><th>Category</th><th>Ref / memo</th>{isFinance && <th />}</tr>
+            <tr><th>Date</th><th>Member</th><th>Amount</th><th>Method</th><th>Category</th><th>Ref / memo</th>{role === 'admin' && <th>Project or event</th>}{isFinance && <th />}</tr>
           </thead>
           <tbody>
             {rows.map((c) => (
@@ -155,13 +175,20 @@ export default function Ledger() {
                 <td>{METHOD_LABELS[c.method]}{c.source === 'email' && <span className="tag">email</span>}</td>
                 <td>{c.category}</td>
                 <td className="small">{c.reference}{c.reference && c.memo && ' · '}{c.memo}{c.voided && ` · VOID: ${c.voidReason}`}</td>
+                {role === 'admin' && <td>
+                  {c.voided ? (projects.find((project) => project._id === c.project)?.name || 'Unassigned') :
+                    <select aria-label={`Project for ${c.memberName}, ${money(c.amountCents)}`} value={c.project || ''} onChange={(e) => assignProject(c, e.target.value)}>
+                      <option value="">Unassigned</option>
+                      {projects.map((project) => <option key={project._id} value={project._id}>{project.name}</option>)}
+                    </select>}
+                </td>}
                 {isFinance && <td>{!c.voided && <div className="actions">
                   {c.source === 'import' && <button className="link" onClick={() => editImportedDate(c)}>Edit date</button>}
                   <button className="link" onClick={() => voidEntry(c)}>Void</button>
                 </div>}</td>}
               </tr>
             ))}
-            {!rows.length && <tr><td colSpan="7" className="muted">No payments yet.</td></tr>}
+            {!rows.length && <tr><td colSpan={6 + (role === 'admin' ? 1 : 0) + (isFinance ? 1 : 0)} className="muted">No payments yet.</td></tr>}
           </tbody>
         </table>
       </section>

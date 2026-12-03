@@ -119,6 +119,14 @@ On the Ledger page, choose an active member under **Record payments by month**, 
 
 All groups can select **Monthly contribution** and **One-time special contribution** in the category dropdown alongside their existing categories. These are separate categories: existing payments are not reclassified, and category-specific reports and duplicate checks do not combine them with Dues or other categories.
 
+### Project reminders
+
+On Reminders, an admin can create a monthly project or a one-time event and enter a separate target for each participating member. Target changes are audited. For monthly projects, the target is the individual monthly amount multiplied by the number of months from the project start through the chosen month. Changing a monthly amount recalculates all months from that start date; separate projects can be used when the terms differ. A blank target means the member is not included in that project's balance-based reminders.
+
+On the Ledger, an admin can assign an existing non-voided payment to one project or clear its assignment. Assignments are audited. Project reminders count only non-voided ledger payments assigned to that project, including payments for future months; unassigned payments are not counted. Choose members owing or up to date for one project, or use the existing all-members or overall pledge-balance options. The overall pledge option continues to count all non-voided payments. Only active members with an email who have not opted out receive reminders. The app rechecks project reminder recipients and amounts after preview; if they change, review the count again.
+
+Email delivery is not yet integrated: without a provider reminders are logged in the server console, and configuring `EMAIL_PROVIDER` alone does not connect one. Separate Excel import batches are also not connected to project reminders.
+
 The database is the main record. Choose a report year and category before **Export to Excel**. The Summary includes totals by category for the selected year alongside the all-time member totals. The Yearly overview shows January–December across columns for each member and category, highlighting the selected category first. The Monthly report retains individual payment details for the selected category across all years; the Ledger contains all categories. The app does not automatically update an original uploaded workbook.
 
 ### Importing contributions from Excel

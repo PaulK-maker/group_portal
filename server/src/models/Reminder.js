@@ -6,7 +6,9 @@ const reminderSchema = new mongoose.Schema(
   {
     group: { type: mongoose.Schema.Types.ObjectId, ref: 'Group', required: true, index: true },
     sentBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    audience: { type: String, enum: ['behind', 'all'], required: true },
+    audience: { type: String, enum: ['behind', 'all', 'project-due', 'project-current'], required: true },
+    project: { type: mongoose.Schema.Types.ObjectId, ref: 'ContributionProject' },
+    throughMonth: String,
     subject: { type: String, required: true },
     body: { type: String, required: true },
     recipients: { type: Number, default: 0 },

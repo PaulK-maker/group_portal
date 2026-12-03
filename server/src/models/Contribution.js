@@ -18,6 +18,13 @@ const contributionSchema = new mongoose.Schema(
     }],
     method: { type: String, enum: METHODS, default: 'other' },
     category: { type: String, default: 'Dues' },
+    project: { type: mongoose.Schema.Types.ObjectId, ref: 'ContributionProject' },
+    projectChanges: [{
+      previousProject: { type: mongoose.Schema.Types.ObjectId, ref: 'ContributionProject' },
+      project: { type: mongoose.Schema.Types.ObjectId, ref: 'ContributionProject' },
+      changedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+      changedAt: { type: Date, default: Date.now },
+    }],
     reference: { type: String, trim: true }, // confirmation / transaction id
     memo: { type: String, trim: true },
     source: { type: String, enum: ['manual', 'email', 'import', 'upload'], default: 'manual' },
