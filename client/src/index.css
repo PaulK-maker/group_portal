@@ -35,6 +35,12 @@ h3 { font-size: 1rem; }
 .stack { display: flex; flex-direction: column; gap: 16px; }
 .row-between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.payment-banner { background: var(--accent-soft); }
+.payment-banner .actions { margin: 8px 0; }
+.payment-link { display: inline-block; padding: 9px 16px; border-radius: 8px; background: var(--accent); color: #fff; text-decoration: none; overflow-wrap: anywhere; }
+.payment-link-host { display: block; font-size: 0.75rem; opacity: 0.9; }
+.payment-link-editor { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; align-items: end; }
+.payment-link-editor button { margin-bottom: 10px; }
 
 label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
 label.inline { flex-direction: row; align-items: center; gap: 6px; }

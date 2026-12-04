@@ -14,6 +14,12 @@ const groupSchema = new mongoose.Schema(
       contributionLabel: { type: String, default: 'Contribution' },
       categories: { type: [String], default: ['Dues', 'Event', 'Welfare', 'Other'] },
     },
+    paymentLinks: [{
+      _id: false,
+      label: { type: String, required: true, trim: true, maxlength: 60 },
+      url: { type: String, required: true, maxlength: 2048 },
+    }],
+    paymentLinksRevision: { type: Number, default: 0 },
     // Secret used in the inbound-email webhook URL. Treat like a password.
     inboundToken: {
       type: String,

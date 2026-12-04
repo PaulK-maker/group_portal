@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom';
 import { api, money, fmtDate, METHOD_LABELS } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import ProgressBar from '../components/ProgressBar.jsx';
+import PaymentLinks from '../components/PaymentLinks.jsx';
 
 export default function Dashboard() {
-  const { groupId, isFinance } = useAuth();
+  const { groupId, isFinance, role } = useAuth();
   const [mine, setMine] = useState(null);
   const [summary, setSummary] = useState(null);
   const [board, setBoard] = useState({ posts: [], events: [] });
@@ -34,7 +35,9 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="grid">
+    <div className="stack">
+      <PaymentLinks groupId={groupId} isAdmin={role === 'admin'} />
+      <div className="grid">
       <section className="card">
         <h2>My progress</h2>
         <ProgressBar paidCents={mine.totalCents} pledgeCents={mine.pledgeCents} />
@@ -78,6 +81,7 @@ export default function Dashboard() {
         </ul>
         <Link to="/board" className="small">Open board →</Link>
       </section>
+      </div>
     </div>
   );
 }

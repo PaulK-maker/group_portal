@@ -113,6 +113,10 @@ Contribution (source: email)  →  progress bars, totals, Excel export
 
 Manual entry goes straight to Contribution (source: manual). Money records are never deleted, only **voided with a reason**, so the audit trail stays intact.
 
+### Sharing payment links
+
+On Home, a group admin can select **Manage payment links** under **Ways to pay**, add a name and an HTTPS link for each payment option, and save. Members of that group see the links on their Home page. Admins can edit or remove them; other roles cannot change them. Links open external sites and do not process or automatically record payments in Pamo-Ledger. Check that the recipient and address are correct, and never include passwords or private credentials in a link.
+
 ### Recording payments by month
 
 On the Ledger page, choose an active member under **Record payments by month**, enter one amount per month, and select the months paid (including months in different years). That amount automatically applies to selected months, even when entered afterwards. Open **Some months have different amounts** to adjust individual months; those amounts stay separate if the common amount changes. Enter the actual date received; use separate batches if the payments were received on different dates. Review the member, amounts, total and any possible duplicates before saving. A single confirmation includes any additional payments despite the warnings. Matches are checked by member, category and reporting month, so check other categories in the ledger as needed. Each month becomes a separate ledger payment, with its reporting month independent of its payment date. Record only amounts actually received; the entries add to the ledger total. If saving is interrupted, check the ledger and retry the same review rather than starting a new one.
